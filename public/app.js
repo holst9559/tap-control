@@ -8,14 +8,22 @@ function mlToLiters(ml) {
   return (Number(ml) || 0) / 1000;
 }
 
+function mlToCl(ml) {
+  return (Number(ml) || 0) / 10;
+}
+
 function formatLiters(ml) {
   return `${mlToLiters(ml).toFixed(2)} L`;
 }
 
 function formatPourVolume(ml) {
+  return `${Math.round(mlToCl(ml))} cl`;
+}
+
+function formatSummaryVolume(ml) {
   const value = Number(ml) || 0;
   if (value < 1000) {
-    return `${Math.round(value)} ml`;
+    return `${Math.round(mlToCl(value))} cl`;
   }
   return formatLiters(value);
 }
@@ -119,8 +127,8 @@ function fillPourSummary(el, summary) {
   const avg = summary && summary.avg_volume_ml != null ? Number(summary.avg_volume_ml) : 0;
 
   el.querySelector('.pour-summary-count').textContent = String(count);
-  el.querySelector('.pour-summary-volume').textContent = formatPourVolume(total);
-  el.querySelector('.pour-summary-avg').textContent = count > 0 ? formatPourVolume(avg) : '—';
+  el.querySelector('.pour-summary-volume').textContent = formatSummaryVolume(total);
+  el.querySelector('.pour-summary-avg').textContent = count > 0 ? formatSummaryVolume(avg) : '—';
 }
 
 function createSummaryStat(label, valueClass) {
@@ -409,8 +417,8 @@ function onPourUpdate(payload) {
 
 function onPourEnd(payload) {
   pouringTapIds.delete(payload.tapId);
-  const liters = formatLiters(payload.volumeMl);
-  lastPourEl.textContent = `Senaste upphällning · Kran ${payload.tapId} · ${liters}`;
+  const volume = formatPourVolume(payload.volumeMl);
+  lastPourEl.textContent = `Senaste upphällning · Kran ${payload.tapId} · ${volume}`;
 }
 
 function handleWsMessage(event) {

@@ -8,6 +8,7 @@ function mlToLiters(ml) {
   return (Number(ml) || 0) / 1000;
 }
 
+/** Backend stores milliliters; 1 cl = 10 ml. */
 function mlToCl(ml) {
   return (Number(ml) || 0) / 10;
 }
@@ -17,15 +18,17 @@ function formatLiters(ml) {
 }
 
 function formatPourVolume(ml) {
-  return `${Math.round(mlToCl(ml))} cl`;
+  const cl = Math.round(mlToCl(ml));
+  return `${cl} cl`;
 }
 
 function formatSummaryVolume(ml) {
-  const value = Number(ml) || 0;
-  if (value < 1000) {
-    return `${Math.round(mlToCl(value))} cl`;
+  const valueMl = Number(ml) || 0;
+  // Below 1 L → cl; 1 L and above → L
+  if (valueMl < 1000) {
+    return `${Math.round(mlToCl(valueMl))} cl`;
   }
-  return formatLiters(value);
+  return formatLiters(valueMl);
 }
 
 function formatPourTime(iso) {

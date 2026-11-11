@@ -20,6 +20,7 @@ function listTaps() {
       k.name AS keg_name,
       k.brewery AS keg_brewery,
       k.beer_type AS keg_beer_type,
+      k.abv AS keg_abv,
       k.notes AS keg_notes,
       k.capacity_ml,
       k.remaining_ml,
@@ -47,6 +48,7 @@ function getTap(tapId) {
       k.name AS keg_name,
       k.brewery AS keg_brewery,
       k.beer_type AS keg_beer_type,
+      k.abv AS keg_abv,
       k.notes AS keg_notes,
       k.capacity_ml,
       k.remaining_ml,
@@ -64,7 +66,7 @@ function listKegs() {
   return db
     .prepare(
       `
-    SELECT id, name, brewery, beer_type, notes, capacity_ml, remaining_ml, status, created_at, updated_at
+    SELECT id, name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at
     FROM kegs
     ORDER BY updated_at DESC
   `,
@@ -77,7 +79,7 @@ function getKeg(kegId) {
   return db
     .prepare(
       `
-    SELECT id, name, brewery, beer_type, notes, capacity_ml, remaining_ml, status, created_at, updated_at
+    SELECT id, name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at
     FROM kegs
     WHERE id = ?
   `,
@@ -91,6 +93,17 @@ function optionalText(value) {
   }
   const trimmed = String(value).trim();
   return trimmed || null;
+}
+
+function optionalAbv(value) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const abv = Number(value);
+  if (!Number.isFinite(abv) || abv < 0 || abv > 100) {
+    throw new Error('abv must be a number between 0 and 100');
+  }
+  return abv;
 }
 
 function createKeg(input) {
@@ -114,14 +127,15 @@ function createKeg(input) {
   const result = db
     .prepare(
       `
-    INSERT INTO kegs (name, brewery, beer_type, notes, capacity_ml, remaining_ml, status, created_at, updated_at)
-    VALUES (@name, @brewery, @beer_type, @notes, @capacity_ml, @remaining_ml, @status, @created_at, @updated_at)
+    INSERT INTO kegs (name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at)
+    VALUES (@name, @brewery, @beer_type, @abv, @notes, @capacity_ml, @remaining_ml, @status, @created_at, @updated_at)
   `,
     )
     .run({
       name: String(input.name || 'Namnlös').trim(),
       brewery: optionalText(input.brewery),
       beer_type: optionalText(input.beer_type),
+      abv: optionalAbv(input.abv),
       notes: optionalText(input.notes),
       capacity_ml: capacity,
       remaining_ml: remaining,
@@ -166,6 +180,7 @@ function updateKeg(kegId, input) {
     input.brewery !== undefined ? optionalText(input.brewery) : existing.brewery;
   const beerType =
     input.beer_type !== undefined ? optionalText(input.beer_type) : existing.beer_type;
+  const abv = input.abv !== undefined ? optionalAbv(input.abv) : existing.abv;
   const notes = input.notes !== undefined ? optionalText(input.notes) : existing.notes;
 
   let capacity = input.capacity_ml != null ? Number(input.capacity_ml) : existing.capacity_ml;
@@ -197,6 +212,7 @@ function updateKeg(kegId, input) {
     SET name = @name,
         brewery = @brewery,
         beer_type = @beer_type,
+        abv = @abv,
         notes = @notes,
         capacity_ml = @capacity_ml,
         remaining_ml = @remaining_ml,
@@ -209,6 +225,7 @@ function updateKeg(kegId, input) {
     name,
     brewery,
     beer_type: beerType,
+    abv,
     notes,
     capacity_ml: capacity,
     remaining_ml: remaining,
@@ -260,6 +277,7 @@ function assignKegToTap(tapId, input) {
       name: input.name,
       brewery: input.brewery,
       beer_type: input.beer_type,
+      abv: input.abv,
       notes: input.notes,
       capacity_ml: input.capacity_ml,
       remaining_ml: input.remaining_ml,

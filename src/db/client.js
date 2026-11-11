@@ -71,8 +71,8 @@ function seedDefaults() {
 
   const now = new Date().toISOString();
   const insertKeg = db.prepare(`
-    INSERT INTO kegs (name, brewery, beer_type, notes, capacity_ml, remaining_ml, status, created_at, updated_at)
-    VALUES (@name, @brewery, @beer_type, @notes, @capacity_ml, @remaining_ml, @status, @created_at, @updated_at)
+    INSERT INTO kegs (name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at)
+    VALUES (@name, @brewery, @beer_type, @abv, @notes, @capacity_ml, @remaining_ml, @status, @created_at, @updated_at)
   `);
 
   const assignKeg = db.prepare('UPDATE taps SET keg_id = ? WHERE id = ?');
@@ -91,6 +91,7 @@ function seedDefaults() {
       name: `Öl ${tap.id}`,
       brewery: null,
       beer_type: null,
+      abv: null,
       notes: null,
       capacity_ml: config.defaultKegCapacityMl,
       remaining_ml: config.defaultKegCapacityMl,
@@ -130,6 +131,9 @@ function tableHasColumn(tableName, columnName) {
 function migrateSchema() {
   if (!tableHasColumn('kegs', 'beer_type')) {
     db.exec('ALTER TABLE kegs ADD COLUMN beer_type TEXT');
+  }
+  if (!tableHasColumn('kegs', 'abv')) {
+    db.exec('ALTER TABLE kegs ADD COLUMN abv REAL');
   }
 }
 

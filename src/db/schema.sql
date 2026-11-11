@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS kegs (
   name TEXT NOT NULL,
   brewery TEXT,
   beer_type TEXT,
+  abv REAL,
   notes TEXT,
   capacity_ml REAL NOT NULL,
   remaining_ml REAL NOT NULL,

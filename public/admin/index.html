@@ -54,6 +54,10 @@
             <input id="create-beer-type" type="text" placeholder="IPA, lager, stout…" />
           </label>
           <label>
+            ABV (%)
+            <input id="create-abv" type="number" min="0" max="100" step="0.1" placeholder="t.ex. 5.2" />
+          </label>
+          <label>
             Bryggeri
             <input id="create-brewery" type="text" placeholder="Valfritt" />
           </label>
@@ -107,6 +111,7 @@
               <tr>
                 <th>Namn</th>
                 <th>Ölsort</th>
+                <th>ABV</th>
                 <th>Bryggeri</th>
                 <th>Kvar</th>
                 <th>Status</th>
@@ -131,6 +136,10 @@
           <label>
             Ölsort
             <input id="edit-beer-type" type="text" placeholder="IPA, lager, stout…" />
+          </label>
+          <label>
+            ABV (%)
+            <input id="edit-abv" type="number" min="0" max="100" step="0.1" placeholder="t.ex. 5.2" />
           </label>
           <label>
             Bryggeri

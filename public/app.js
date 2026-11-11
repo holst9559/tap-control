@@ -31,6 +31,18 @@ function formatSummaryVolume(ml) {
   return formatLiters(valueMl);
 }
 
+function formatAbv(abv) {
+  if (abv == null || abv === '') {
+    return '';
+  }
+  const n = Number(abv);
+  if (!Number.isFinite(n)) {
+    return '';
+  }
+  const rounded = Math.round(n * 10) / 10;
+  return `${Number.isInteger(rounded) ? String(rounded) : String(rounded)}%`;
+}
+
 function formatPourTime(iso) {
   if (!iso) {
     return '—';
@@ -163,15 +175,29 @@ function createTapCard(tap) {
   const label = document.createElement('div');
   label.className = 'tap-label';
 
+  const titleRow = document.createElement('div');
+  titleRow.className = 'beer-title-row';
+
+  const titleText = document.createElement('div');
+  titleText.className = 'beer-title-text';
+
   const beer = document.createElement('h2');
   beer.className = 'beer-name';
 
   const beerType = document.createElement('p');
   beerType.className = 'beer-type';
 
+  const abv = document.createElement('div');
+  abv.className = 'beer-abv';
+  abv.hidden = true;
+
+  titleText.appendChild(beer);
+  titleText.appendChild(beerType);
+  titleRow.appendChild(titleText);
+  titleRow.appendChild(abv);
+
   head.appendChild(label);
-  head.appendChild(beer);
-  head.appendChild(beerType);
+  head.appendChild(titleRow);
 
   const summary = document.createElement('div');
   summary.className = 'pour-summary';
@@ -280,6 +306,13 @@ function updateTapCard(card, tap) {
   setTextIfChanged(beerTypeEl, beerType);
   if (beerTypeEl.hidden !== !beerType) {
     beerTypeEl.hidden = !beerType;
+  }
+
+  const abvEl = card.querySelector('.beer-abv');
+  const abvLabel = formatAbv(tap.keg_abv);
+  setTextIfChanged(abvEl, abvLabel);
+  if (abvEl.hidden !== !abvLabel) {
+    abvEl.hidden = !abvLabel;
   }
 
   if (card.dataset.summaryKey !== nextSummaryKey) {

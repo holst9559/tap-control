@@ -91,7 +91,7 @@ body::before {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
 .tap-label {
@@ -106,12 +106,23 @@ body::before {
   text-overflow: ellipsis;
 }
 
+.beer-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.beer-title-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .beer-name {
-  display:flex;
-  align-items: flex-end;
   margin: 0;
-  /* Reserve exactly two lines for every tap */
-  height: calc(1.15em * 2);
   font-size: clamp(1.8rem, 3.4vw, 2.7rem);
   font-weight: 600;
   line-height: 1.15;
@@ -123,11 +134,10 @@ body::before {
 }
 
 .beer-type {
-  margin: 0;
-  min-height: 1.3em;
+  margin: 0 0 0 0.1rem;
   font-size: clamp(1rem, 1.6vw, 1.25rem);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
   letter-spacing: 0.04em;
   color: var(--muted);
   overflow: hidden;
@@ -136,6 +146,26 @@ body::before {
 }
 
 .beer-type[hidden] {
+  display: none;
+}
+
+.beer-abv {
+  flex: 0 0 auto;
+  /* Pin to top so ABV stays level across taps when a name wraps. */
+  align-self: flex-start;
+  padding: 0.2rem 0 0.2rem 0.85rem;
+  border-left: 1px solid color-mix(in srgb, var(--muted) 40%, transparent);
+  font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.beer-abv[hidden] {
   display: none;
 }
 
@@ -306,7 +336,8 @@ body::before {
 }
 
 .tap-empty .beer-name,
-.tap-empty .beer-type {
+.tap-empty .beer-type,
+.tap-empty .beer-abv {
   color: var(--muted);
 }
 
@@ -367,6 +398,11 @@ body::before {
 
 .pouring .beer-type {
   color: color-mix(in srgb, var(--amber) 70%, var(--muted));
+}
+
+.pouring .beer-abv {
+  color: color-mix(in srgb, var(--amber) 75%, var(--muted));
+  border-left-color: color-mix(in srgb, var(--amber) 45%, transparent);
 }
 
 /* Squeeze the 3-column kiosk a bit on mid-width landscape (e.g. small HDMI). */
@@ -447,9 +483,12 @@ body::before {
   }
 
   .beer-name {
-    height: auto;
-    min-height: calc(1.15em * 2);
     font-size: clamp(1.4rem, 6.5vw, 1.9rem);
+  }
+
+  .beer-abv {
+    font-size: clamp(1.25rem, 5.5vw, 1.7rem);
+    padding-left: 0.7rem;
   }
 
   .pour-summary {

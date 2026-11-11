@@ -15,6 +15,7 @@ const kegsEmpty = document.getElementById('kegs-empty');
 const createKegForm = document.getElementById('create-keg-form');
 const createName = document.getElementById('create-name');
 const createBeerType = document.getElementById('create-beer-type');
+const createAbv = document.getElementById('create-abv');
 const createBrewery = document.getElementById('create-brewery');
 const createCapacity = document.getElementById('create-capacity');
 const createRemaining = document.getElementById('create-remaining');
@@ -31,6 +32,7 @@ const editKegForm = document.getElementById('edit-keg-form');
 const editKegId = document.getElementById('edit-keg-id');
 const editName = document.getElementById('edit-name');
 const editBeerType = document.getElementById('edit-beer-type');
+const editAbv = document.getElementById('edit-abv');
 const editBrewery = document.getElementById('edit-brewery');
 const editCapacity = document.getElementById('edit-capacity');
 const editRemaining = document.getElementById('edit-remaining');
@@ -177,10 +179,23 @@ function statusLabel(status) {
   return status;
 }
 
+function formatAbv(abv) {
+  if (abv == null || abv === '') {
+    return '';
+  }
+  const n = Number(abv);
+  if (!Number.isFinite(n)) {
+    return '';
+  }
+  return `${Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10)}%`;
+}
+
 function kegLabel(keg) {
   const beerType = keg.beer_type ? ` · ${keg.beer_type}` : '';
+  const abv = formatAbv(keg.abv);
+  const abvPart = abv ? ` · ${abv}` : '';
   const brewery = keg.brewery ? ` (${keg.brewery})` : '';
-  return `${keg.name}${beerType}${brewery} · ${Math.round(keg.remaining_ml)}/${Math.round(keg.capacity_ml)} ml · ${statusLabel(keg.status)}`;
+  return `${keg.name}${beerType}${abvPart}${brewery} · ${Math.round(keg.remaining_ml)}/${Math.round(keg.capacity_ml)} ml · ${statusLabel(keg.status)}`;
 }
 
 function assignableKegs() {
@@ -235,7 +250,8 @@ function renderLiveTaps() {
 
     const beerType = document.createElement('div');
     beerType.className = 'muted';
-    beerType.textContent = tap.keg_beer_type || '';
+    const typeParts = [tap.keg_beer_type, formatAbv(tap.keg_abv)].filter(Boolean);
+    beerType.textContent = typeParts.join(' · ');
 
     const meta = document.createElement('div');
     meta.className = 'muted';
@@ -251,7 +267,7 @@ function renderLiveTaps() {
 
     card.appendChild(title);
     card.appendChild(beer);
-    if (tap.keg_beer_type) {
+    if (typeParts.length) {
       card.appendChild(beerType);
     }
     card.appendChild(meta);
@@ -304,6 +320,9 @@ function renderKegs() {
     const beerType = document.createElement('td');
     beerType.textContent = keg.beer_type || '—';
 
+    const abv = document.createElement('td');
+    abv.textContent = formatAbv(keg.abv) || '—';
+
     const brewery = document.createElement('td');
     brewery.textContent = keg.brewery || '—';
 
@@ -333,6 +352,7 @@ function renderKegs() {
 
     tr.appendChild(name);
     tr.appendChild(beerType);
+    tr.appendChild(abv);
     tr.appendChild(brewery);
     tr.appendChild(volume);
     tr.appendChild(status);
@@ -391,6 +411,7 @@ function syncEditKegForm() {
 
   editName.value = keg.name;
   editBeerType.value = keg.beer_type || '';
+  editAbv.value = keg.abv != null ? keg.abv : '';
   editBrewery.value = keg.brewery || '';
   editCapacity.value = Math.round(keg.capacity_ml);
   editRemaining.value = Math.round(keg.remaining_ml);
@@ -460,6 +481,7 @@ async function onCreateKegSubmit(event) {
       body: JSON.stringify({
         name: createName.value,
         beer_type: createBeerType.value || null,
+        abv: createAbv.value === '' ? null : Number(createAbv.value),
         brewery: createBrewery.value || null,
         notes: createNotes.value || null,
         capacity_ml: Number(createCapacity.value),
@@ -505,6 +527,7 @@ async function onEditKegSubmit(event) {
       body: JSON.stringify({
         name: editName.value,
         beer_type: editBeerType.value || null,
+        abv: editAbv.value === '' ? null : Number(editAbv.value),
         brewery: editBrewery.value || null,
         capacity_ml: Number(editCapacity.value),
         remaining_ml: Number(editRemaining.value),

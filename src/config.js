@@ -39,6 +39,9 @@ const config = {
   // Ignore flow-sensor noise (e.g. CO2 equilibrium blips) below this volume
   defaultMinPourMl: 10,
 
+  // Finished pours smaller than this (ml) are merged into the previous pour on the same tap/keg
+  mergeSmallPourMl: 100,
+
   // Default CMS PIN (change via CMS / settings after first login)
   defaultCmsPin: '1234',
 

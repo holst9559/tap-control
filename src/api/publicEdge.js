@@ -50,7 +50,11 @@ function isPrivateIp(ip) {
     return true;
   }
   // Link-local / unique-local IPv6
-  if (addr.toLowerCase().startsWith('fe80:') || addr.toLowerCase().startsWith('fc') || addr.toLowerCase().startsWith('fd')) {
+  if (
+    addr.toLowerCase().startsWith('fe80:') ||
+    addr.toLowerCase().startsWith('fc') ||
+    addr.toLowerCase().startsWith('fd')
+  ) {
     return true;
   }
   return false;

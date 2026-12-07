@@ -176,8 +176,7 @@ function updateKeg(kegId, input) {
   }
 
   const name = input.name != null ? String(input.name).trim() : existing.name;
-  const brewery =
-    input.brewery !== undefined ? optionalText(input.brewery) : existing.brewery;
+  const brewery = input.brewery !== undefined ? optionalText(input.brewery) : existing.brewery;
   const beerType =
     input.beer_type !== undefined ? optionalText(input.beer_type) : existing.beer_type;
   const abv = input.abv !== undefined ? optionalAbv(input.abv) : existing.abv;
@@ -442,11 +441,32 @@ function pourSummary24hForTap(tapId) {
   };
 }
 
+/** Average pour volume across all recorded pours of a keg (0 if none). */
+function avgPourMlForKeg(kegId) {
+  if (!kegId) {
+    return 0;
+  }
+  const db = getDb();
+  const row = db
+    .prepare(
+      `
+    SELECT AVG(volume_ml) AS avg_volume_ml
+    FROM pours
+    WHERE keg_id = ?
+      AND ended_at IS NOT NULL
+      AND volume_ml > 0
+  `,
+    )
+    .get(kegId);
+  return Number(row && row.avg_volume_ml) || 0;
+}
+
 function attachRecentPours(taps) {
   const result = [];
   for (const tap of taps) {
     result.push({
       ...tap,
+      keg_avg_pour_ml: avgPourMlForKeg(tap.keg_id),
       recent_pours: listRecentPoursForTap(tap.id, 8),
       pour_summary_24h: pourSummary24hForTap(tap.id),
     });

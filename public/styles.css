@@ -314,6 +314,25 @@ body::before {
   font-variant-numeric: tabular-nums;
 }
 
+.meter-pours-left {
+  margin-top: -0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-pours-left:empty {
+  display: none;
+}
+
+.meter--empty .meter-pours-left {
+  display: none;
+}
+
 .meter--empty {
   gap: 0.55rem;
 }

@@ -125,6 +125,54 @@ function updateActivePour(tapId) {
   return pour;
 }
 
+/**
+ * Pours below config.mergeSmallPourMl are folded into the previous finished pour
+ * (same tap + keg) so the history isn't cluttered with tiny top-ups.
+ * Keg volume was already subtracted live, so only the pours table changes.
+ */
+function mergeIntoPreviousIfSmall(pour, endedAt) {
+  if (pour.volumeMl >= config.mergeSmallPourMl) {
+    return null;
+  }
+
+  const db = getDb();
+  const previous = db
+    .prepare(
+      `
+    SELECT id, volume_ml, pulse_count
+    FROM pours
+    WHERE tap_id = ?
+      AND id != ?
+      AND ended_at IS NOT NULL
+      AND ((keg_id IS NULL AND ? IS NULL) OR keg_id = ?)
+    ORDER BY started_at DESC
+    LIMIT 1
+  `,
+    )
+    .get(pour.tapId, pour.id, pour.kegId, pour.kegId);
+
+  if (!previous) {
+    return null;
+  }
+
+  const volumeMl = previous.volume_ml + pour.volumeMl;
+  const pulseCount = previous.pulse_count + pour.pulseCount;
+
+  const tx = db.transaction(() => {
+    db.prepare(
+      `
+      UPDATE pours
+      SET ended_at = ?, volume_ml = ?, pulse_count = ?
+      WHERE id = ?
+    `,
+    ).run(endedAt, volumeMl, pulseCount, previous.id);
+    db.prepare('DELETE FROM pours WHERE id = ?').run(pour.id);
+  });
+  tx();
+
+  return { id: previous.id, volumeMl, pulseCount };
+}
+
 function endPour(tapId) {
   clearIdleTimer(tapId);
 
@@ -147,11 +195,13 @@ function endPour(tapId) {
 
   activePours.delete(tapId);
 
+  const merged = mergeIntoPreviousIfSmall(pour, endedAt);
+
   hub.broadcast('pour_end', {
     tapId,
-    pourId: pour.id,
-    volumeMl: pour.volumeMl,
-    pulseCount: pour.pulseCount,
+    pourId: merged ? merged.id : pour.id,
+    volumeMl: merged ? merged.volumeMl : pour.volumeMl,
+    pulseCount: merged ? merged.pulseCount : pour.pulseCount,
     endedAt,
   });
 

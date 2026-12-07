@@ -129,6 +129,16 @@ function fillPourHistoryList(list, pours) {
   });
 }
 
+/** Approx. pours left = remaining volume / average pour volume of the current keg. */
+function formatPoursLeft(tap) {
+  const avg = Number(tap.keg_avg_pour_ml) || 0;
+  if (!tap.keg_id || avg <= 0) {
+    return '';
+  }
+  const remaining = Math.max(0, Number(tap.remaining_ml) || 0);
+  return `~${Math.floor(remaining / avg)} upphällningar kvar`;
+}
+
 function summaryKey(summary) {
   if (!summary) {
     return '';
@@ -204,7 +214,6 @@ function createTapCard(tap) {
   summary.appendChild(createSummaryStat('Antal upphällningar', 'pour-summary-count'));
   summary.appendChild(createSummaryStat('Volym', 'pour-summary-volume'));
   summary.appendChild(createSummaryStat('Snittvolym', 'pour-summary-avg'));
-
   const history = document.createElement('div');
   history.className = 'pour-history';
 
@@ -241,6 +250,10 @@ function createTapCard(tap) {
   stats.appendChild(right);
   meter.appendChild(bar);
   meter.appendChild(stats);
+
+  const poursLeft = document.createElement('div');
+  poursLeft.className = 'meter-pours-left';
+  meter.appendChild(poursLeft);
 
   const overlay = document.createElement('div');
   overlay.className = 'tap-empty-overlay';
@@ -320,6 +333,8 @@ function updateTapCard(card, tap) {
     card.dataset.summaryKey = nextSummaryKey;
   }
 
+  setTextIfChanged(card.querySelector('.meter-pours-left'), formatPoursLeft(tap));
+
   if (card.dataset.historyKey !== historyKey) {
     fillPourHistoryList(card.querySelector('.pour-history-list'), tap.recent_pours || []);
     card.dataset.historyKey = historyKey;
@@ -357,7 +372,10 @@ function updateTapCard(card, tap) {
     fill.style.width = width;
   }
 
-  setTextIfChanged(card.querySelector('.meter-left'), tap.keg_id ? formatLiters(tap.remaining_ml) : '—');
+  setTextIfChanged(
+    card.querySelector('.meter-left'),
+    tap.keg_id ? formatLiters(tap.remaining_ml) : '—',
+  );
   setTextIfChanged(card.querySelector('.meter-right'), tap.keg_id ? `${pct.toFixed(0)}%` : '');
 }
 

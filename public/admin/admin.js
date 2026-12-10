@@ -37,6 +37,7 @@ const editBrewery = document.getElementById('edit-brewery');
 const editCapacity = document.getElementById('edit-capacity');
 const editRemaining = document.getElementById('edit-remaining');
 const editStatus = document.getElementById('edit-status');
+const editTappedAt = document.getElementById('edit-tapped-at');
 const editNotes = document.getElementById('edit-notes');
 const editMsg = document.getElementById('edit-msg');
 const deleteKegBtn = document.getElementById('delete-keg-btn');
@@ -200,6 +201,29 @@ function formatDaysOnTap(tappedAt) {
     return '—';
   }
   return days === 1 ? '1 dag' : `${days} dagar`;
+}
+
+function toDatetimeLocalValue(iso) {
+  if (!iso) {
+    return '';
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromDatetimeLocalValue(value) {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return date.toISOString();
 }
 
 function formatAbv(abv) {
@@ -432,6 +456,14 @@ function syncTapForm() {
   tapSound.value = tap.sound_file || '';
 }
 
+function syncEditTappedAtField() {
+  const onTap = editStatus.value === 'on_tap';
+  editTappedAt.disabled = !onTap;
+  if (!onTap) {
+    editTappedAt.value = '';
+  }
+}
+
 function syncEditKegForm() {
   const keg = findKegById(Number(editKegId.value));
   if (!keg) {
@@ -445,7 +477,12 @@ function syncEditKegForm() {
   editCapacity.value = Math.round(keg.capacity_ml);
   editRemaining.value = Math.round(keg.remaining_ml);
   editStatus.value = keg.status;
+  editTappedAt.value = toDatetimeLocalValue(keg.tapped_at);
   editNotes.value = keg.notes || '';
+  syncEditTappedAtField();
+  if (editStatus.value === 'on_tap' && !editTappedAt.value) {
+    editTappedAt.value = toDatetimeLocalValue(new Date().toISOString());
+  }
 }
 
 async function refreshAll() {
@@ -561,6 +598,8 @@ async function onEditKegSubmit(event) {
         capacity_ml: Number(editCapacity.value),
         remaining_ml: Number(editRemaining.value),
         status: editStatus.value,
+        tapped_at:
+          editStatus.value === 'on_tap' ? fromDatetimeLocalValue(editTappedAt.value) : null,
         notes: editNotes.value,
       }),
     });
@@ -832,6 +871,16 @@ async function boot() {
   assignForm.addEventListener('submit', onAssignSubmit);
   editKegForm.addEventListener('submit', onEditKegSubmit);
   editKegId.addEventListener('change', syncEditKegForm);
+  editStatus.addEventListener('change', () => {
+    const wasDisabled = editTappedAt.disabled;
+    syncEditTappedAtField();
+    if (!wasDisabled && editTappedAt.disabled) {
+      return;
+    }
+    if (editStatus.value === 'on_tap' && !editTappedAt.value) {
+      editTappedAt.value = toDatetimeLocalValue(new Date().toISOString());
+    }
+  });
   deleteKegBtn.addEventListener('click', onDeleteKeg);
   tapForm.addEventListener('submit', onTapSubmit);
   tapId.addEventListener('change', syncTapForm);

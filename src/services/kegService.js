@@ -108,6 +108,17 @@ function optionalAbv(value) {
   return abv;
 }
 
+function optionalTappedAt(value) {
+  if (value === null || value === '') {
+    return null;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error('tapped_at must be a valid date');
+  }
+  return date.toISOString();
+}
+
 function createKeg(input) {
   const db = getDb();
   const capacity = Number(input.capacity_ml);
@@ -211,10 +222,18 @@ function updateKeg(kegId, input) {
 
   const stamp = nowIso();
   let tappedAt = existing.tapped_at;
-  if (status === 'on_tap' && existing.status !== 'on_tap') {
+  if (input.tapped_at !== undefined) {
+    tappedAt = optionalTappedAt(input.tapped_at);
+  } else if (status === 'on_tap' && existing.status !== 'on_tap') {
     tappedAt = stamp;
   } else if (status !== 'on_tap' && existing.status === 'on_tap') {
     tappedAt = null;
+  }
+
+  if (status !== 'on_tap') {
+    tappedAt = null;
+  } else if (!tappedAt) {
+    tappedAt = stamp;
   }
 
   db.prepare(

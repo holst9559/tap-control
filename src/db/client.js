@@ -71,8 +71,8 @@ function seedDefaults() {
 
   const now = new Date().toISOString();
   const insertKeg = db.prepare(`
-    INSERT INTO kegs (name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at)
-    VALUES (@name, @brewery, @beer_type, @abv, @notes, @capacity_ml, @remaining_ml, @status, @created_at, @updated_at)
+    INSERT INTO kegs (name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, tapped_at, created_at, updated_at)
+    VALUES (@name, @brewery, @beer_type, @abv, @notes, @capacity_ml, @remaining_ml, @status, @tapped_at, @created_at, @updated_at)
   `);
 
   const assignKeg = db.prepare('UPDATE taps SET keg_id = ? WHERE id = ?');
@@ -96,6 +96,7 @@ function seedDefaults() {
       capacity_ml: config.defaultKegCapacityMl,
       remaining_ml: config.defaultKegCapacityMl,
       status: 'on_tap',
+      tapped_at: now,
       created_at: now,
       updated_at: now,
     });
@@ -134,6 +135,18 @@ function migrateSchema() {
   }
   if (!tableHasColumn('kegs', 'abv')) {
     db.exec('ALTER TABLE kegs ADD COLUMN abv REAL');
+  }
+  if (!tableHasColumn('kegs', 'tapped_at')) {
+    db.exec('ALTER TABLE kegs ADD COLUMN tapped_at TEXT');
+    // Best-effort backfill for kegs already on tap.
+    db.exec(`
+      UPDATE kegs
+      SET tapped_at = COALESCE(
+        (SELECT MIN(started_at) FROM pours WHERE pours.keg_id = kegs.id),
+        created_at
+      )
+      WHERE status = 'on_tap' AND tapped_at IS NULL
+    `);
   }
 }
 

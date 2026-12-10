@@ -136,7 +136,33 @@ function formatPoursLeft(tap) {
     return '';
   }
   const remaining = Math.max(0, Number(tap.remaining_ml) || 0);
-  return `~${Math.floor(remaining / avg)} upphällningar kvar`;
+  return `~${Math.floor(remaining / avg)} glas kvar`;
+}
+
+function daysOnTap(tappedAt) {
+  if (!tappedAt) {
+    return null;
+  }
+  const start = new Date(tappedAt);
+  if (Number.isNaN(start.getTime())) {
+    return null;
+  }
+  const ms = Date.now() - start.getTime();
+  if (ms < 0) {
+    return 0;
+  }
+  return Math.floor(ms / (24 * 60 * 60 * 1000));
+}
+
+function formatDaysOnTap(tap) {
+  if (!tap.keg_id) {
+    return '';
+  }
+  const days = daysOnTap(tap.keg_tapped_at);
+  if (days == null) {
+    return '';
+  }
+  return days === 1 ? '1 dag på kran' : `${days} dagar på kran`;
 }
 
 function summaryKey(summary) {
@@ -182,8 +208,17 @@ function createTapCard(tap) {
   const head = document.createElement('div');
   head.className = 'tap-head';
 
+  const topRow = document.createElement('div');
+  topRow.className = 'tap-top-row';
+
   const label = document.createElement('div');
   label.className = 'tap-label';
+
+  const daysOnTapEl = document.createElement('div');
+  daysOnTapEl.className = 'beer-days-on-tap';
+
+  topRow.appendChild(label);
+  topRow.appendChild(daysOnTapEl);
 
   const titleRow = document.createElement('div');
   titleRow.className = 'beer-title-row';
@@ -206,7 +241,7 @@ function createTapCard(tap) {
   titleRow.appendChild(titleText);
   titleRow.appendChild(abv);
 
-  head.appendChild(label);
+  head.appendChild(topRow);
   head.appendChild(titleRow);
 
   const summary = document.createElement('div');
@@ -333,6 +368,7 @@ function updateTapCard(card, tap) {
     card.dataset.summaryKey = nextSummaryKey;
   }
 
+  setTextIfChanged(card.querySelector('.beer-days-on-tap'), formatDaysOnTap(tap));
   setTextIfChanged(card.querySelector('.meter-pours-left'), formatPoursLeft(tap));
 
   if (card.dataset.historyKey !== historyKey) {

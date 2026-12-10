@@ -24,7 +24,8 @@ function listTaps() {
       k.notes AS keg_notes,
       k.capacity_ml,
       k.remaining_ml,
-      k.status AS keg_status
+      k.status AS keg_status,
+      k.tapped_at AS keg_tapped_at
     FROM taps t
     LEFT JOIN kegs k ON k.id = t.keg_id
     ORDER BY t.id ASC
@@ -52,7 +53,8 @@ function getTap(tapId) {
       k.notes AS keg_notes,
       k.capacity_ml,
       k.remaining_ml,
-      k.status AS keg_status
+      k.status AS keg_status,
+      k.tapped_at AS keg_tapped_at
     FROM taps t
     LEFT JOIN kegs k ON k.id = t.keg_id
     WHERE t.id = ?
@@ -66,7 +68,7 @@ function listKegs() {
   return db
     .prepare(
       `
-    SELECT id, name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at
+    SELECT id, name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, tapped_at, created_at, updated_at
     FROM kegs
     ORDER BY updated_at DESC
   `,
@@ -79,7 +81,7 @@ function getKeg(kegId) {
   return db
     .prepare(
       `
-    SELECT id, name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at
+    SELECT id, name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, tapped_at, created_at, updated_at
     FROM kegs
     WHERE id = ?
   `,
@@ -124,11 +126,12 @@ function createKeg(input) {
   }
 
   const stamp = nowIso();
+  const status = input.status || 'stored';
   const result = db
     .prepare(
       `
-    INSERT INTO kegs (name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, created_at, updated_at)
-    VALUES (@name, @brewery, @beer_type, @abv, @notes, @capacity_ml, @remaining_ml, @status, @created_at, @updated_at)
+    INSERT INTO kegs (name, brewery, beer_type, abv, notes, capacity_ml, remaining_ml, status, tapped_at, created_at, updated_at)
+    VALUES (@name, @brewery, @beer_type, @abv, @notes, @capacity_ml, @remaining_ml, @status, @tapped_at, @created_at, @updated_at)
   `,
     )
     .run({
@@ -139,7 +142,8 @@ function createKeg(input) {
       notes: optionalText(input.notes),
       capacity_ml: capacity,
       remaining_ml: remaining,
-      status: input.status || 'stored',
+      status,
+      tapped_at: status === 'on_tap' ? stamp : null,
       created_at: stamp,
       updated_at: stamp,
     });
@@ -205,6 +209,14 @@ function updateKeg(kegId, input) {
     }
   }
 
+  const stamp = nowIso();
+  let tappedAt = existing.tapped_at;
+  if (status === 'on_tap' && existing.status !== 'on_tap') {
+    tappedAt = stamp;
+  } else if (status !== 'on_tap' && existing.status === 'on_tap') {
+    tappedAt = null;
+  }
+
   db.prepare(
     `
     UPDATE kegs
@@ -216,6 +228,7 @@ function updateKeg(kegId, input) {
         capacity_ml = @capacity_ml,
         remaining_ml = @remaining_ml,
         status = @status,
+        tapped_at = @tapped_at,
         updated_at = @updated_at
     WHERE id = @id
   `,
@@ -229,7 +242,8 @@ function updateKeg(kegId, input) {
     capacity_ml: capacity,
     remaining_ml: remaining,
     status,
-    updated_at: nowIso(),
+    tapped_at: tappedAt,
+    updated_at: stamp,
   });
 
   const keg = getKeg(kegId);
@@ -245,7 +259,7 @@ function assignKegTx(payload) {
     db.prepare(
       `
       UPDATE kegs
-      SET status = ?, updated_at = ?
+      SET status = ?, tapped_at = NULL, updated_at = ?
       WHERE id = ?
     `,
     ).run(payload.previousStatus, payload.stamp, payload.previousKegId);
@@ -254,10 +268,10 @@ function assignKegTx(payload) {
   db.prepare(
     `
     UPDATE kegs
-    SET status = 'on_tap', updated_at = ?
+    SET status = 'on_tap', tapped_at = ?, updated_at = ?
     WHERE id = ?
   `,
-  ).run(payload.stamp, payload.kegId);
+  ).run(payload.stamp, payload.stamp, payload.kegId);
 
   db.prepare('UPDATE taps SET keg_id = ? WHERE id = ?').run(payload.kegId, payload.tapId);
 }
@@ -354,18 +368,20 @@ function subtractFromKeg(kegId, volumeMl) {
 
   let remaining = Math.max(0, keg.remaining_ml - volumeMl);
   let status = keg.status;
+  let tappedAt = keg.tapped_at;
   if (remaining <= 0) {
     remaining = 0;
     status = 'empty';
+    tappedAt = null;
   }
 
   db.prepare(
     `
     UPDATE kegs
-    SET remaining_ml = ?, status = ?, updated_at = ?
+    SET remaining_ml = ?, status = ?, tapped_at = ?, updated_at = ?
     WHERE id = ?
   `,
-  ).run(remaining, status, nowIso(), kegId);
+  ).run(remaining, status, tappedAt, nowIso(), kegId);
 
   return getKeg(kegId);
 }

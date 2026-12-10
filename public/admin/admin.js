@@ -179,6 +179,29 @@ function statusLabel(status) {
   return status;
 }
 
+function daysOnTap(tappedAt) {
+  if (!tappedAt) {
+    return null;
+  }
+  const start = new Date(tappedAt);
+  if (Number.isNaN(start.getTime())) {
+    return null;
+  }
+  const ms = Date.now() - start.getTime();
+  if (ms < 0) {
+    return 0;
+  }
+  return Math.floor(ms / (24 * 60 * 60 * 1000));
+}
+
+function formatDaysOnTap(tappedAt) {
+  const days = daysOnTap(tappedAt);
+  if (days == null) {
+    return '—';
+  }
+  return days === 1 ? '1 dag' : `${days} dagar`;
+}
+
 function formatAbv(abv) {
   if (abv == null || abv === '') {
     return '';
@@ -255,8 +278,10 @@ function renderLiveTaps() {
 
     const meta = document.createElement('div');
     meta.className = 'muted';
+    const daysLabel =
+      tap.keg_id && tap.keg_tapped_at ? ` · ${formatDaysOnTap(tap.keg_tapped_at)}` : '';
     meta.textContent = tap.keg_id
-      ? `${Math.round(tap.remaining_ml)} ml kvar · ${percent(tap).toFixed(0)}%`
+      ? `${Math.round(tap.remaining_ml)} ml kvar · ${percent(tap).toFixed(0)}%${daysLabel}`
       : 'Koppla ett fat för att börja mäta';
 
     const bar = document.createElement('div');
@@ -329,6 +354,9 @@ function renderKegs() {
     const volume = document.createElement('td');
     volume.textContent = `${Math.round(keg.remaining_ml)} / ${Math.round(keg.capacity_ml)} ml`;
 
+    const onTapDays = document.createElement('td');
+    onTapDays.textContent = keg.status === 'on_tap' ? formatDaysOnTap(keg.tapped_at) : '—';
+
     const status = document.createElement('td');
     status.textContent = statusLabel(keg.status);
 
@@ -355,6 +383,7 @@ function renderKegs() {
     tr.appendChild(abv);
     tr.appendChild(brewery);
     tr.appendChild(volume);
+    tr.appendChild(onTapDays);
     tr.appendChild(status);
     tr.appendChild(actions);
     kegsBody.appendChild(tr);

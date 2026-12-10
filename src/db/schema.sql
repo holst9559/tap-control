@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS kegs (
   capacity_ml REAL NOT NULL,
   remaining_ml REAL NOT NULL,
   status TEXT NOT NULL DEFAULT 'stored',
+  tapped_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

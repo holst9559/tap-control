@@ -94,6 +94,15 @@ body::before {
   gap: 0.35rem;
 }
 
+.tap-top-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
 .tap-label {
   height: 1.35em;
   font-size: 0.95rem;
@@ -104,6 +113,7 @@ body::before {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .beer-title-row {
@@ -146,6 +156,29 @@ body::before {
 }
 
 .beer-type[hidden] {
+  display: none;
+}
+
+.beer-days-on-tap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  height: 1.35em;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.beer-days-on-tap:empty {
   display: none;
 }
 
@@ -316,7 +349,7 @@ body::before {
 
 .meter-pours-left {
   margin-top: -0.35rem;
-  font-size: 0.85rem;
+  font-size: 1.25rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -356,6 +389,7 @@ body::before {
 
 .tap-empty .beer-name,
 .tap-empty .beer-type,
+.tap-empty .beer-days-on-tap,
 .tap-empty .beer-abv {
   color: var(--muted);
 }
